@@ -198,7 +198,7 @@ module ActiveRecord
 
           c = [position_before_save, position] if position_before_save && position
 
-          sort_order = if order 
+          sort_order = if order
             order
           elsif c && c[0] && c[1] && (c[0] < c[1])
             # the position moved UP
@@ -226,7 +226,7 @@ module ActiveRecord
           SQL
 
           if ActiveRecord::Acts::List.delayed_updates?
-            delay(unique: true, in: 10.seconds)._execute_position_update!(sql)
+            _execute_position_update!(sql, async: true)
           else
             acts_as_list_list.lock.reorder(acts_as_list_class.primary_key).pluck(acts_as_list_class.primary_key)
             _execute_position_update!(sql)
@@ -235,7 +235,8 @@ module ActiveRecord
 
         # Exists as it's own method so it can be easily delayed. connection.delay.execute results
         # in a 'stack level too deep error' when serializing.
-        def _execute_position_update!(sql)
+        def _execute_position_update!(sql, async: false)
+          # The job is handled in the app code
           acts_as_list_class.connection.execute(sql)
         end
 
