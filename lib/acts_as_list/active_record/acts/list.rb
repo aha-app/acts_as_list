@@ -22,11 +22,12 @@ module ActiveRecord
       end
 
       def self.with_delayed_updates
+        previous_delayed_updates = @delayed_updates
         @delayed_updates = true
 
         yield
       ensure
-        @delayed_updates = false
+        @delayed_updates = previous_delayed_updates
       end
 
       def self.delayed_updates?
@@ -225,7 +226,8 @@ module ActiveRecord
           SQL
 
           if ActiveRecord::Acts::List.delayed_updates?
-            _execute_position_update!(sql, async: true)
+            lock_sql = acts_as_list_list.lock.reorder(acts_as_list_class.primary_key).select(acts_as_list_class.primary_key).to_sql
+            _execute_position_update!([lock_sql, sql], async: true)
           else
             acts_as_list_list.lock.reorder(acts_as_list_class.primary_key).pluck(acts_as_list_class.primary_key)
             _execute_position_update!(sql)
