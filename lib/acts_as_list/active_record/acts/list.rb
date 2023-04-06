@@ -229,8 +229,10 @@ module ActiveRecord
             lock_sql = acts_as_list_list.lock.reorder(acts_as_list_class.primary_key).select(acts_as_list_class.primary_key).to_sql
             _execute_position_update!([lock_sql, sql], async: true)
           else
-            acts_as_list_list.lock.reorder(acts_as_list_class.primary_key).pluck(acts_as_list_class.primary_key)
-            _execute_position_update!(sql)
+            acts_as_list_class.transaction do
+              acts_as_list_list.lock.reorder(acts_as_list_class.primary_key).pluck(acts_as_list_class.primary_key)
+              _execute_position_update!(sql)
+            end
           end
         end
 
