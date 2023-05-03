@@ -7,31 +7,30 @@ module ActiveRecord
 
       # Add ability to skip callbacks for save/update.
       def self.skip_callbacks
-        old_skip_cb = @skip_cb
-        @skip_cb = true
-        begin
-          yield
-        ensure
-          @skip_cb = old_skip_cb
-        end
+        old_skip_cb = Thread.current[:acts_as_list_skip_cb]
+        Thread.current[:acts_as_list_skip_cb] = true
+
+        yield
+      ensure
+        Thread.current[:acts_as_list_skip_cb] = old_skip_cb
       end
 
       # Return .skip_cb value.
       def self.skip_cb?
-        @skip_cb == true
+        Thread.current[:acts_as_list_skip_cb] == true
       end
 
       def self.with_delayed_updates
-        previous_delayed_updates = @delayed_updates
-        @delayed_updates = true
+        previous_delayed_updates = Thread.current[:acts_as_list_delayed_updates]
+        Thread.current[:acts_as_list_delayed_updates] = true
 
         yield
       ensure
-        @delayed_updates = previous_delayed_updates
+        Thread.current[:acts_as_list_delayed_updates] = previous_delayed_updates
       end
 
       def self.delayed_updates?
-        @delayed_updates == true
+        Thread.current[:acts_as_list_delayed_updates] == true
       end
 
       # This +acts_as+ extension provides the capabilities for sorting and reordering a number of objects in a list.
