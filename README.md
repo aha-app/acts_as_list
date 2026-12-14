@@ -82,6 +82,11 @@ default: 'position'. Use this option if the column name in your database is diff
 default: '1'. Use this option to define the top of the list. Use 0 to make the collection act more like an array in its indexing.
 - `add_new_at`
 default: ':bottom'. Use this option to specify whether objects get added to the :top or :bottom of the list. `nil` will result in new items not being added to the list on create, i.e, position will be kept nil after create.
+- `return_position_changes` (PostgreSQL, default `false`)
+  Set `acts_as_list scope: :project_id, return_position_changes: true` to add a `RETURNING` clause to the renumbering SQL.
+  Each row includes the primary key, `previous_position`, and the configured position column with its new value.
+  The result includes unchanged rows. The previous position is the value immediately before renumbering, so a directly moved record may already have its requested position.
+  For delayed updates, the worker receives these rows when it executes the update.
 
 ## Versions
 All versions `0.1.5` onwards require Rails 3.0.x and higher.
