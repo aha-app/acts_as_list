@@ -62,6 +62,8 @@ module ActiveRecord
         #   act more like an array in its indexing.
         # * +add_new_at+ - specifies whether objects get added to the :top or :bottom of the list. (default: +bottom+)
         #                   `nil` will result in new items not being added to the list on create
+        # * +return_position_changes+ - include the primary key, previous_position and new position
+        #   in the PostgreSQL UPDATE result for every row in the list (default: false).
         def acts_as_list(options = {})
           configuration = { column: "position", scope: "1 = 1", top_of_list: 1, add_new_at: :bottom}
           configuration.update(options) if options.is_a?(Hash)
@@ -117,6 +119,10 @@ module ActiveRecord
 
             def position_column
               '#{configuration[:column]}'
+            end
+
+            def return_position_changes?
+              #{!!configuration[:return_position_changes]}
             end
 
             def scope_name
@@ -210,12 +216,18 @@ module ActiveRecord
 
           window_function = acts_as_list_list
             .select("row_number() OVER ( ORDER BY #{position_column} ASC NULLS #{nulls_go}, updated_at #{sort_order}) AS #{position_column}, #{pk}")
-            .to_sql
+          if return_position_changes?
+            window_function = window_function.select("#{position_column} AS previous_position")
+          end
 
           sql = <<~SQL
             UPDATE #{tn} SET #{position_column} = #{up}.#{position_column}
-            FROM (#{window_function}) AS updated_positions WHERE #{tn}.#{pk}=#{up}.#{pk}
+            FROM (#{window_function.to_sql}) AS updated_positions WHERE #{tn}.#{pk}=#{up}.#{pk}
           SQL
+
+          if return_position_changes?
+            sql << "RETURNING #{tn}.#{pk}, #{up}.previous_position, #{tn}.#{position_column}"
+          end
 
           if ActiveRecord::Acts::List.delayed_updates?
             lock_sql = acts_as_list_list.lock.reorder(acts_as_list_class.primary_key).select(acts_as_list_class.primary_key).to_sql
