@@ -189,7 +189,9 @@ module ActiveRecord
           update_positions if scope_changed? || position_before_save_changed?
         end
 
-        def update_positions(order: nil)
+        # move_to_bottom accepts an Arel predicate without bind parameters. Matching rows sort last
+        # within this list, preserving the usual ordering in both groups.
+        def update_positions(order: nil, move_to_bottom: nil)
           tn = ActiveRecord::Base.connection.quote_table_name acts_as_list_class.table_name
           pk = ActiveRecord::Base.connection.quote_column_name acts_as_list_class.primary_key
           up = ActiveRecord::Base.connection.quote_table_name "updated_positions"
@@ -214,8 +216,14 @@ module ActiveRecord
             "LAST"
           end
 
+          prefix = if move_to_bottom
+            "#{Arel::Nodes::Case.new.when(move_to_bottom).then(1).else(0).to_sql}, "
+          else
+            ""
+          end
+
           window_function = acts_as_list_list
-            .select("row_number() OVER ( ORDER BY #{position_column} ASC NULLS #{nulls_go}, updated_at #{sort_order}) AS #{position_column}, #{pk}")
+            .select("row_number() OVER ( ORDER BY #{prefix}#{position_column} ASC NULLS #{nulls_go}, updated_at #{sort_order}) AS #{position_column}, #{pk}")
           if return_position_changes?
             window_function = window_function.select("#{position_column} AS previous_position")
           end
