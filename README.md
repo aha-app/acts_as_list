@@ -88,6 +88,18 @@ default: ':bottom'. Use this option to specify whether objects get added to the 
   The result includes unchanged rows. The previous position is the value immediately before renumbering, so a directly moved record may already have its requested position.
   For delayed updates, the worker receives these rows when it executes the update.
 
+## Moving a group to the bottom
+
+Pass an Arel predicate to `update_positions` to move matching records to the bottom of the current list.
+
+```ruby
+item.update_positions(move_to_bottom: TodoItem.arel_table[:completed].eq(true))
+```
+
+The list is renumbered in one update. Both groups keep their usual ordering.
+For delayed updates, the database evaluates the predicate when the job runs.
+With `return_position_changes: true`, the result includes the positions before and after the move.
+
 ## Versions
 All versions `0.1.5` onwards require Rails 3.0.x and higher.
 
